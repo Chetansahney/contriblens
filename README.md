@@ -9,10 +9,19 @@
 - **Newcomer issues:** open, unassigned issues with the repo's own beginner labels, with those that already have an open PR or a recent "I'd like to work on this" claim filtered out.
 - An overall **verdict** with the reasons behind it.
 
-<p>
-  <img src="docs/panel-light.png" width="300" alt="ContribLens panel on numpy/numpy">
-  <img src="docs/panel-dark.png" width="300" alt="ContribLens panel in dark mode">
-</p>
+![ContribLens panel on the numpy/numpy repository page](store/screenshot-1.png)
+
+### Screenshots
+
+| Panel (light) | Panel (dark) | Without a token |
+|---|---|---|
+| <img src="docs/panel-light.png" width="260" alt="Panel in light mode"> | <img src="docs/panel-dark.png" width="260" alt="Panel in dark mode"> | <img src="docs/panel-basic.png" width="260" alt="Panel in basic mode without a token"> |
+
+The settings page opens after install and walks you through creating a token:
+
+| Settings (light) | Settings (dark) |
+|---|---|
+| <img src="docs/settings-light.png" width="400" alt="Settings page in light mode"> | <img src="docs/settings-dark.png" width="400" alt="Settings page in dark mode"> |
 
 ## Install (unpacked)
 
@@ -83,8 +92,23 @@ src/
   content.ts       panel UI (shadow DOM, textContent only — no repo HTML is injected)
   options.ts       token setup
 static/            manifest.json, options.html
-scripts/           build, icons, live-check, e2e
+scripts/           build, icons, live-check, e2e, zip, store-assets
+store/             Chrome Web Store screenshots, promo tile and listing text
 ```
+
+## Publishing to the Chrome Web Store
+
+```powershell
+npm run zip
+```
+
+This builds the extension and writes `contriblens-<version>.zip` with `manifest.json` at its root. Everything else the store asks for is ready:
+
+- [`store/LISTING.md`](store/LISTING.md): description, category, single-purpose statement, permission justifications and privacy answers to paste in.
+- `store/`: 1280×800 screenshots and the 440×280 promo tile.
+- [`PRIVACY.md`](PRIVACY.md): the privacy policy URL the store requires.
+
+To publish an update, bump `version` in `static/manifest.json`, run `npm run zip` again, and upload the new zip.
 
 ## Roadmap
 
