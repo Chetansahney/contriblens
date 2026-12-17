@@ -1,0 +1,209 @@
+import type { AiStance, PolicyQuote, PolicyReport, PolicySource } from './types';
+
+interface Segment {
+  text: string;
+  line: number; // 1-based
+  heading: string;
+}
+
+const AI_TERMS =
+  /\b(LLMs?|large language models?|language models?|ChatGPT|GPT-?\d|Copilot|Claude|Gemini|Cursor|generative|machine[- ]generated|AI[- ](?:assisted|generated|tools?|agents?|assistance|usage|use|written)|coding (?:agents?|assistants?)|code assistants?|autonomous agents?)\b/i;
+const AI_WORD = /\bAI\b/; // case-sensitive: avoid matching "ai" inside words
+
+const PROHIBIT =
+  /\b(not (?:be )?(?:accept|allow|permit|welcome)|no longer accept|prohibit|forbid|banned?\b|must not|may not|cannot be used|do not (?:use|submit|open|send)|don't (?:use|submit|open|send)|will be (?:closed|rejected|banned)|reject(?:ed)?\b|not permitted|strictly)/i;
+const DISCLOSE =
+  /\b(disclos|declare|must (?:state|mention|indicate|note|say|clearly)|should (?:state|mention|indicate|note|clearly)|let (?:us|reviewers|maintainers) know|tell us|acknowledg|indicate (?:whether|if|that|which)|mention (?:that|if|whether|which)|clearly (?:state|mark|label)|be transparent|prefac|labell?ed as|marked as|(?:section|header|heading) (?:that )?(?:labels|marks|states))/i;
+
+const CLA = /\b(contributor license agreement|developer certificate of origin|signed-off-by|sign[- ]off|git commit -s|easycla)\b|\b(CLA|DCO)\b/i;
+const ISSUE_FIRST =
+  /(assign(?:ed)? (?:it )?(?:to )?(?:yourself|you)\b|ask (?:to be|for (?:it|the issue) to be) assigned|claim (?:an?|the) issue|comment on the issue|open an issue (?:first|before)|(?:create|file|open) an issue (?:to discuss|first)|discuss(?:ed)? (?:it |the change |your (?:idea|change|proposal) )?(?:first|in an issue|beforehand|with (?:the )?maintainers)|before (?:you )?(?:start(?:ing)?|work(?:ing)?|open(?:ing)?|submit(?:ting)?)\b[^.]{0,80}\b(?:issue|discuss)|not (?:been )?assigned|without (?:an )?(?:associated |linked )?issue)/i;
+
+/** Strip Markdown / reStructuredText decoration so a quote reads as plain text. */
+export function cleanQuote(s: string): string {
+  return s
+    .replace(/<!--|-->/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/:\w+:`([^`<]+?)\s*(?:<[^>]*>)?`/g, '$1')
+    .replace(/`([^`]+)`_*/g, '$1')
+    .replace(/(\*\*|__|\*|_)(\S[^*_]*?\S|\S)\1/g, '$2')
+    .replace(/^\s*(?:[-*+]|\d+[.)]|#+)\s+/, '')
+    .replace(/^\s*(?:\[[ xX]\])\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const ABBREV = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|approx|incl|resp|Dr|Mr|Ms|Mrs|No|Fig|al|St)\.$/i;
+
+/**
+ * Sentence boundaries are terminal punctuation followed by whitespace and a
+ * plausible sentence start. Periods in URLs, versions, "e.g." and inside
+ * `code spans` never split.
+ */
+export function splitSentences(para: string): { text: string; offset: number }[] {
+  const out: { text: string; offset: number }[] = [];
+  const re = /[.!?]+["')\]*_]*\s+(?=[A-Z0-9"'(\[*_`<]|$)/g;
+  let start = 0;
+  let m: RegExpExecArray | null;
+  const push = (end: number) => {
+    const chunk = para.slice(start, end);
+    const text = chunk.trim();
+    if (text) out.push({ text, offset: start + (chunk.length - chunk.trimStart().length) });
+    start = end;
+  };
+  while ((m = re.exec(para))) {
+    const upTo = para.slice(start, m.index + 1);
+    if (ABBREV.test(upTo.trimEnd())) continue;
+    if ((upTo.match(/`/g) ?? []).length % 2) continue;
+    push(m.index + m[0].length);
+  }
+  push(para.length);
+  return out;
+}
+
+/** Split a document into sentences, each tagged with its line and section heading. */
+export function segment(text: string): Segment[] {
+  const lines = text.split(/\r?\n/);
+  const out: Segment[] = [];
+  let heading = '';
+  let inFence = false;
+  let buf: { text: string; line: number }[] = [];
+
+  const flush = () => {
+    if (!buf.length) return;
+    let para = '';
+    const starts: { offset: number; line: number }[] = [];
+    for (const b of buf) {
+      starts.push({ offset: para.length, line: b.line });
+      para += b.text.trim() + ' ';
+    }
+    for (const s of splitSentences(para)) {
+      let line = starts[0].line;
+      for (const st of starts) if (st.offset <= s.offset) line = st.line;
+      out.push({ text: s.text, line, heading });
+    }
+    buf = [];
+  };
+
+  lines.forEach((rawLine, i) => {
+    const line = i + 1;
+    const t = rawLine.trim();
+    if (/^(```|~~~)/.test(t)) {
+      flush();
+      inFence = !inFence;
+      return;
+    }
+    if (inFence) return;
+    const md = t.match(/^#{1,6}\s+(.*)$/);
+    // reST heading: a text line followed by a line of ===, ---, ~~~ or ^^^.
+    const next = lines[i + 1]?.trim() ?? '';
+    const rst = t && /^([=\-~^*#"])\1{2,}$/.test(next) && !/^([=\-~^*#"])\1+$/.test(t);
+    if (md || rst) {
+      flush();
+      heading = cleanQuote(md ? md[1] : t);
+      return;
+    }
+    if (/^([=\-~^*#"])\1{2,}$/.test(t)) return; // reST underline
+    if (!t) {
+      flush();
+      return;
+    }
+    // Each list item / table row starts a new paragraph.
+    if (/^(?:[-*+]|\d+[.)]|\|)\s/.test(t)) flush();
+    buf.push({ text: rawLine, line });
+  });
+  flush();
+  return out;
+}
+
+function quote(src: PolicySource, s: Segment): PolicyQuote {
+  let text = cleanQuote(s.text);
+  if (text.length > 280) text = text.slice(0, 277).trimEnd() + '…';
+  return { text, url: `${src.url}#L${s.line}`, file: src.path, line: s.line };
+}
+
+const isAiFile = (path: string) => /ai[_-]?(usage[_-]?)?policy/i.test(path);
+const isTemplate = (path: string) => /pull_request_template/i.test(path);
+const mentionsAi = (s: string) => AI_WORD.test(s) || AI_TERMS.test(s);
+const CHECKBOX = /^\s*(?:[-*+]\s+)?\[[ xX]\]/;
+/** A table-of-contents entry such as "- [AI-Assisted Development](#ai-assisted-development)". */
+const TOC_ENTRY = /^\s*(?:[-*+]|\d+[.)])?\s*\[[^\]]+\]\(#[^)]*\)\s*$/;
+
+interface Ranked {
+  q: PolicyQuote;
+  score: number;
+}
+
+export function analysePolicies(sources: PolicySource[], agentFiles: PolicyReport['agentFiles'] = []): PolicyReport {
+  const prohibit: Ranked[] = [];
+  const disclose: Ranked[] = [];
+  const mention: Ranked[] = [];
+  const cla: PolicyQuote[] = [];
+  const issueFirst: PolicyQuote[] = [];
+  const seen = new Set<string>();
+
+  for (const src of sources) {
+    const wholeFileIsAi = isAiFile(src.path);
+    const template = isTemplate(src.path);
+    for (const seg of segment(src.text)) {
+      if (TOC_ENTRY.test(seg.text)) continue;
+      const plain = cleanQuote(seg.text);
+      if (plain.length < 12 || plain.length > 1200 || plain.split(/\s+/).length < 4) continue;
+      const key = plain.toLowerCase();
+      if (seen.has(key)) continue;
+
+      const aiContext = wholeFileIsAi || mentionsAi(seg.heading);
+      const aiHere = mentionsAi(plain);
+      if (aiHere || aiContext) {
+        // Policy files outrank passing remarks; explicit AI words outrank heading context.
+        const score = (wholeFileIsAi ? 4 : 0) + (template ? 2 : 0) + (aiHere ? 1 : 0);
+        const r = { q: quote(src, seg), score };
+        if (PROHIBIT.test(plain)) {
+          prohibit.push(r);
+          seen.add(key);
+          continue;
+        }
+        // An "I used AI" / "I did not use AI" checkbox in a PR template is a disclosure requirement.
+        if (DISCLOSE.test(plain) || (template && aiHere && CHECKBOX.test(seg.text))) {
+          disclose.push(r);
+          seen.add(key);
+          continue;
+        }
+        if (aiHere) {
+          mention.push(r);
+          seen.add(key);
+          continue;
+        }
+      }
+      if (/\s\|\s|\|$/.test(plain)) continue; // table rows read badly out of context
+      if (CLA.test(plain) && cla.length < 2) {
+        cla.push(quote(src, seg));
+        seen.add(key);
+      } else if (ISSUE_FIRST.test(plain) && issueFirst.length < 3) {
+        issueFirst.push(quote(src, seg));
+        seen.add(key);
+      }
+    }
+  }
+
+  const stance: AiStance = prohibit.length
+    ? 'prohibited'
+    : disclose.length
+      ? 'disclosure'
+      : mention.length
+        ? 'mentioned'
+        : 'none';
+  const top = (xs: Ranked[], n: number) =>
+    [...xs].sort((a, b) => b.score - a.score).slice(0, n).map((r) => r.q);
+  // Passing mentions only matter when the repo states no actual rule.
+  const quotes = stance === 'mentioned' ? top(mention, 3) : [...top(prohibit, 3), ...top(disclose, 3)].slice(0, 5);
+  return {
+    ai: { stance, disclosure: disclose.length > 0, quotes },
+    cla,
+    issueFirst,
+    agentFiles,
+    sources: sources.map((s) => ({ path: s.path, url: s.url })),
+  };
+}
