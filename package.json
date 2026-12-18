@@ -2,6 +2,7 @@
   "name": "contriblens",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "See whether contributing to a GitHub repo is worth your time: acceptance rates, maintainer responsiveness, contribution policies and open issues.",
   "type": "module",
   "scripts": {

@@ -116,3 +116,7 @@ To publish an update, bump `version` in `static/manifest.json`, run `npm run zip
 - Recommend issues based on your own contribution history.
 - Show the repo's history over time (acceptance trend, response trend).
 - Firefox build (MV3 + `browser_specific_settings`).
+
+## License
+
+[MIT](LICENSE). The bundled Inter font is under the SIL Open Font License 1.1.
