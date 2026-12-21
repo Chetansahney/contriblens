@@ -170,11 +170,13 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
       const key = plain.toLowerCase();
       if (seen.has(key)) continue;
 
-      const aiContext = wholeFileIsAi || mentionsAi(seg.heading);
       const aiHere = mentionsAi(plain);
+      // A CLA or sign-off sentence under an AI heading is about the CLA, not about AI.
+      const aiContext = (wholeFileIsAi || mentionsAi(seg.heading)) && !CLA.test(plain);
       if (aiHere || aiContext) {
-        // Policy files outrank passing remarks; explicit AI words outrank heading context.
-        const score = (wholeFileIsAi ? 4 : 0) + (template ? 2 : 0) + (aiHere ? 1 : 0);
+        // Policy files outrank passing remarks; a sentence that names AI outranks one that
+        // only sits under an AI heading ("If you cannot, do not open the PR yet.").
+        const score = (wholeFileIsAi ? 4 : 0) + (aiHere ? 3 : 0) + (template ? 1 : 0);
         const r = { q: quote(src, seg), score };
         // "No disclosure is required" is the opposite of a disclosure rule.
         if (NO_DISCLOSE.test(plain)) {

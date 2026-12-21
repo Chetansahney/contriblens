@@ -113,6 +113,30 @@ describe('analysePolicies', () => {
     expect(r.ai.quotes).toHaveLength(1);
   });
 
+  it('keeps CLA sentences under an AI heading out of the AI rules', () => {
+    // debpalash/VoiceStudio
+    const r = analysePolicies([
+      src(
+        'CONTRIBUTING.md',
+        '### Contributing with AI agents\n\nKeep one open PR per head commit. CLA checks reject duplicate heads because GitHub commit statuses are shared by SHA.\n',
+      ),
+    ]);
+    expect(r.ai.stance).toBe('none');
+    expect(r.cla).toHaveLength(1);
+  });
+
+  it('quotes sentences that name AI before ones that only sit under an AI heading', () => {
+    // n8n-io/n8n
+    const r = analysePolicies([
+      src(
+        'CONTRIBUTING.md',
+        '#### Using AI Tools\n\nWe welcome AI-assisted contributions.\n\n- If you cannot, do not open the PR yet.\n- Do not submit raw AI model output as your PR description.\n',
+      ),
+    ]);
+    expect(r.ai.stance).toBe('restricted');
+    expect(r.ai.quotes[0].text).toBe('Do not submit raw AI model output as your PR description.');
+  });
+
   it('treats AI checkboxes in a PR template as a disclosure requirement', () => {
     const r = analysePolicies([
       src('.github/PULL_REQUEST_TEMPLATE.md', '- [ ] I did not use AI to develop this pull request.\n- [ ] I used AI to develop this pull request.\n'),
