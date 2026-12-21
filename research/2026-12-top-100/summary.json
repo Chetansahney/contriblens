@@ -1,0 +1,94 @@
+{
+  "generatedAt": "2026-12-20T22:21:00.443Z",
+  "candidates": 249,
+  "byKind": {
+    "software": 162,
+    "content": 84,
+    "not-via-prs": 2,
+    "excluded": 1
+  },
+  "failed": [],
+  "tooFewOutside": [
+    "anomalyco/opencode (9)",
+    "deepseek-ai/deepseek-harness (0)",
+    "electron/electron (12)",
+    "garrytan/gstack (17)",
+    "koala73/worldmonitor (16)",
+    "modelcontextprotocol/servers (0)",
+    "netdata/netdata (6)",
+    "open-webui/open-webui (19)",
+    "openai/codex (1)",
+    "oven-sh/bun (14)",
+    "pbakaus/impeccable (18)",
+    "ruvnet/RuView (0)",
+    "unslothai/unsloth (10)"
+  ],
+  "n": 100,
+  "starsRange": [
+    95729,
+    505587
+  ],
+  "outsidePRsTotal": 5352,
+  "acceptance": {
+    "pooled": 0.46057548579970103,
+    "median": 0.4194382852919438,
+    "q1": 0.2,
+    "q3": 0.7083333333333334,
+    "under25": 29,
+    "under50": 54,
+    "over75": 18
+  },
+  "insiderGap": {
+    "n": 63,
+    "medianInsiderRate": 0.9090909090909091,
+    "medianOutsideRate": 0.4878048780487805,
+    "medianGap": 0.4056603773584906,
+    "gap30plus": 38,
+    "gap50plus": 23,
+    "outsidersAhead": 4
+  },
+  "reply": {
+    "n": 100,
+    "medianOfMedians": 19.976527777777775,
+    "under24h": 55,
+    "over7d": 12,
+    "medianReplied7d": 0.36764705882352944,
+    "replied7dUnder50": 61
+  },
+  "merge": {
+    "medianOfMedians": 1.4665625,
+    "over30d": 5
+  },
+  "waiting": {
+    "total": 984,
+    "eligible": 1531,
+    "reposWithAny": 51,
+    "reposMajority": 38
+  },
+  "verdicts": {
+    "good": 16,
+    "mixed": 31,
+    "bad": 53,
+    "unknown": 0
+  },
+  "ai": {
+    "prohibited": 16,
+    "disclosure": 20,
+    "mentioned": 30,
+    "none": 43,
+    "agentFiles": 70,
+    "agentFilesNoAiRule": 50,
+    "noGuidelines": 10
+  },
+  "cla": 22,
+  "issueFirst": 21,
+  "friendly": {
+    "reposWithLabel": 87,
+    "reposWithOpen": 54,
+    "totalOpen": 1498,
+    "checked": 541,
+    "available": 237,
+    "claimed": 27,
+    "withPr": 277
+  }
+}
