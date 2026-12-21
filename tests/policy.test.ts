@@ -88,6 +88,31 @@ describe('analysePolicies', () => {
     expect(r.ai.stance).toBe('disclosure');
   });
 
+  it('does not read "no disclosure is required" as a disclosure rule', () => {
+    // openclaw/openclaw
+    let r = analysePolicies([src('CONTRIBUTING.md', '## AI-assisted PRs\n\nNo AI-assistance label or disclosure is required.\n')]);
+    expect(r.ai.stance).toBe('welcome');
+    expect(r.ai.disclosure).toBe(false);
+    // heygen-com/hyperframes: the limit still stands, but nothing has to be disclosed.
+    r = analysePolicies([
+      src(
+        'CONTRIBUTING.md',
+        "If you used AI to help write a PR, there is no need to disclose it — we review all code on its merits.\n\nDo not submit AI-generated code you don't understand.\n",
+      ),
+    ]);
+    expect(r.ai.stance).toBe('restricted');
+    expect(r.ai.disclosure).toBe(false);
+  });
+
+  it('recognises an explicit welcome of AI-assisted work', () => {
+    // vercel/next.js
+    const r = analysePolicies([
+      src('.github/pull_request_template.md', 'We encourage you to use AI to assist you in researching, creating, and reviewing changes.\n'),
+    ]);
+    expect(r.ai.stance).toBe('welcome');
+    expect(r.ai.quotes).toHaveLength(1);
+  });
+
   it('treats AI checkboxes in a PR template as a disclosure requirement', () => {
     const r = analysePolicies([
       src('.github/PULL_REQUEST_TEMPLATE.md', '- [ ] I did not use AI to develop this pull request.\n- [ ] I used AI to develop this pull request.\n'),

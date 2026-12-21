@@ -23,6 +23,12 @@ const NOT_BANNED = /\bnot (?:banned|prohibited|forbidden|disallowed)\b/i;
 const DISCLOSE =
   /\b((?:un)?disclos|declare|must (?:state|mention|indicate|note|say|clearly)|should (?:state|mention|indicate|note|clearly)|let (?:us|reviewers|maintainers) know|tell us|acknowledg|indicate (?:whether|if|that|which)|mention (?:that|if|whether|which)|clearly (?:state|mark|label)|be transparent|prefac|labell?ed as (?:AI|LLM|machine|generated|assisted)|marked as|(?:section|header|heading) (?:that )?(?:labels|marks|states))/i;
 
+/** "There is no need to disclose it", "No AI label or disclosure is required". */
+const NO_DISCLOSE =
+  /\b(no need to (?:disclose|declare|label)|(?:does not|doesn't|don't|do not|not) (?:need|have|required) to (?:be )?(?:disclosed?|declared?|labell?ed)|(?:doesn't|does not|don't|do not) need (?:a |any )?(?:disclosure|label)|\bno\b[^.]{0,40}\b(?:disclosure|label) (?:is |are )?(?:required|needed|necessary)|disclosure is (?:not required|optional)|not required to disclose)/i;
+const WELCOME =
+  /\b(we (?:also )?(?:welcome|encourage|support)|(?:are|is) (?:welcome|fine|allowed|encouraged)|(?:you )?(?:can|may) use|no penalty|not a problem|happy to (?:accept|review))\b/i;
+
 const CLA = /\b(contributor license agreement|developer certificate of origin|signed-off-by|sign[- ]off|git commit -s|easycla)\b|\b(CLA|DCO)\b/i;
 const ISSUE_FIRST =
   /(assign(?:ed)? (?:it )?(?:to )?(?:yourself|you)\b|ask (?:to be|for (?:it|the issue) to be) assigned|claim (?:an?|the) issue|comment on the issue|open an issue (?:first|before)|(?:create|file|open) an issue (?:to discuss|first)|discuss(?:ed)? (?:it |the change |your (?:idea|change|proposal) )?(?:first|in an issue|beforehand|with (?:the )?maintainers)|before (?:you )?(?:start(?:ing)?|work(?:ing)?|open(?:ing)?|submit(?:ting)?)\b[^.]{0,80}\b(?:issue|discuss)|not (?:been )?assigned|without (?:an )?(?:associated |linked )?issue)/i;
@@ -148,6 +154,7 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
   const ban: Ranked[] = [];
   const limit: Ranked[] = [];
   const disclose: Ranked[] = [];
+  const welcome: Ranked[] = [];
   const mention: Ranked[] = [];
   const cla: PolicyQuote[] = [];
   const issueFirst: PolicyQuote[] = [];
@@ -169,6 +176,12 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
         // Policy files outrank passing remarks; explicit AI words outrank heading context.
         const score = (wholeFileIsAi ? 4 : 0) + (template ? 2 : 0) + (aiHere ? 1 : 0);
         const r = { q: quote(src, seg), score };
+        // "No disclosure is required" is the opposite of a disclosure rule.
+        if (NO_DISCLOSE.test(plain)) {
+          welcome.push(r);
+          seen.add(key);
+          continue;
+        }
         // A sentence that asks for disclosure is a disclosure rule, even when it also
         // threatens to close PRs ("PRs will be rejected if there is undisclosed AI usage").
         // An "I used AI" / "I did not use AI" checkbox in a PR template is one too.
@@ -186,6 +199,11 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
         }
         if (notBanned || PROHIBIT.test(plain)) {
           limit.push(r);
+          seen.add(key);
+          continue;
+        }
+        if (aiHere && WELCOME.test(plain)) {
+          welcome.push(r);
           seen.add(key);
           continue;
         }
@@ -212,13 +230,20 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
       ? 'disclosure'
       : limit.length
         ? 'restricted'
-        : mention.length
-          ? 'mentioned'
-          : 'none';
+        : welcome.length
+          ? 'welcome'
+          : mention.length
+            ? 'mentioned'
+            : 'none';
   const top = (xs: Ranked[], n: number) =>
     [...xs].sort((a, b) => b.score - a.score).slice(0, n).map((r) => r.q);
   // Passing mentions only matter when the repo states no actual rule.
-  const quotes = stance === 'mentioned' ? top(mention, 3) : [...top(ban, 3), ...top(disclose, 3), ...top(limit, 3)].slice(0, 5);
+  const quotes =
+    stance === 'mentioned'
+      ? top(mention, 3)
+      : stance === 'welcome'
+        ? top(welcome, 3)
+        : [...top(ban, 3), ...top(disclose, 3), ...top(limit, 3)].slice(0, 5);
   return {
     ai: { stance, disclosure: disclose.length > 0, quotes },
     cla,
