@@ -24,8 +24,26 @@ const BAN_OBJECT = /\b(contributions?|code|pull requests?|PRs|patches|submission
 const NARROWED =
   /\b(fully autonomous|autonomous|one[- ]shot|at scale|bulk|mass|unreviewed|without (?:\w+ )?(?:review|understanding|oversight)|(?:don't|do not|cannot|can't) (?:understand|explain)|good first issues?|review comments?|descriptions?|comments|low[- ]quality|appear to)\b/i;
 const NOT_BANNED = /\bnot (?:banned|prohibited|forbidden|disallowed)\b/i;
+/** Words that are about disclosure whatever they ask for. */
 const DISCLOSE =
-  /\b((?:un)?disclos|declare|must (?:state|mention|indicate|note|say|clearly)|should (?:state|mention|indicate|note|clearly)|let (?:us|reviewers|maintainers) know|tell us|acknowledg|indicate (?:whether|if|that|which)|mention (?:that|if|whether|which)|clearly (?:state|mark|label)|be transparent|prefac|labell?ed as (?:AI|LLM|machine|generated|assisted)|marked as|(?:section|header|heading) (?:that )?(?:labels|marks|states))/i;
+  /\b((?:un)?disclos|prefac|clearly (?:mark|label)|be transparent|labell?ed as (?:AI|LLM|machine|generated|assisted)|(?:section|header|heading) (?:that )?(?:labels|marks|states))/i;
+/**
+ * Requests to say something ("tell us", "describe how", "apply the ai-assisted label"); they are
+ * disclosure rules only when what is to be said is which AI, tools or models were used.
+ */
+const DISCLOSE_ASK =
+  /\b(declare|(?:must|should|please) (?:state|mention|indicate|note|say|clearly|describe|specify|list)|let (?:us|reviewers|maintainers) know|tell us|acknowledg|indicate (?:whether|if|that|which)|mention (?:that|if|whether|which)|marked as|(?:describe|specify|state|list|name)\b[^.]{0,30}\b(?:how|which|what|whether|each)\b|(?:which|what) (?:AI|LLM|models?|tools?)\b[^.]{0,40}\b(?:used|state)|(?:apply|add)\b[^.]{0,40}\blabel)/i;
+/** "If you think it's helpful to share a chat with an LLM, …": a rule for an optional step, not a disclosure rule. */
+/** Plain "do not" / "must" wording, a limit only when it is about the contribution itself. */
+const MODAL = /\b(do not|don't|never|should not|shouldn't|must|need to|have to|are expected to|responsible for)\b/i;
+const ABOUT_WORK = /\b(contribut\w*|pull requests?|PRs?|patch(?:es)?|commits?|submit\w*|review\w*|issues?|code|changes?|descriptions?|sections?)\b/i;
+const OPTIONAL_STEP = /^if you (?:think|feel|want|wish|choose|decide|prefer)\b/i;
+const ABOUT_USE = /\b(tools?|models?|assistan\w*|agents?|helped|used)\b/i;
+/** A PR-template checkbox that states whether AI was used ("I used AI", "AI assistance was used"). */
+const USE_STATEMENT = /\b(?:I|we)\b[^.]{0,20}\b(?:used|did not use|didn't use|have not used|haven't used)\b|\b(?:was|were) used\b/i;
+/** Limits that don't use the classic prohibition words. */
+const LIMIT =
+  /\b((?:will|may|might|can|could|would)\s+(?:\w+\s+)?be (?:closed|ignored|rejected|blocked|removed|locked)|we (?:close|reject|ignore|block)|(?:has|have) not (?:\w+ )?(?:understood|reviewed|tested|verified)|extra scrutiny|higher standard|should only|only (?:be )?(?:included|accepted|allowed)|(?:read|follow)\b[^.]{0,40}\b(?:polic(?:y|ies)|guidelines?)|apply whether)\b/i;
 
 /** "There is no need to disclose it", "No AI label or disclosure is required". */
 const NO_DISCLOSE =
@@ -191,7 +209,14 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
         // A sentence that asks for disclosure is a disclosure rule, even when it also
         // threatens to close PRs ("PRs will be rejected if there is undisclosed AI usage").
         // An "I used AI" / "I did not use AI" checkbox in a PR template is one too.
-        if (DISCLOSE.test(plain) || (template && aiHere && CHECKBOX.test(seg.text))) {
+        const checkbox = template && aiHere && CHECKBOX.test(seg.text);
+        // Naming the models that reviewed a diff (an "AI cross-review" section) is not
+        // disclosing the AI that wrote it.
+        const asksAboutUse = DISCLOSE_ASK.test(plain) && (aiHere || ABOUT_USE.test(plain)) && !/review/i.test(seg.heading);
+        if (
+          (!OPTIONAL_STEP.test(plain) && (DISCLOSE.test(plain) || asksAboutUse)) ||
+          (checkbox && USE_STATEMENT.test(plain) && !LIMIT.test(plain))
+        ) {
           disclose.push(r);
           seen.add(key);
           continue;
@@ -203,7 +228,8 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
           seen.add(key);
           continue;
         }
-        if (notBanned || PROHIBIT.test(plain)) {
+        // Any other AI checkbox is an attestation ("I am not an LLM agent submitting a bulk PR").
+        if (notBanned || checkbox || (OPTIONAL_STEP.test(plain) && DISCLOSE.test(plain)) || PROHIBIT.test(plain) || LIMIT.test(plain) || (MODAL.test(plain) && (aiContext || ABOUT_WORK.test(plain)))) {
           limit.push(r);
           seen.add(key);
           continue;

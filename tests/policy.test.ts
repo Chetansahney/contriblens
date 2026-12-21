@@ -137,6 +137,57 @@ describe('analysePolicies', () => {
     expect(r.ai.quotes[0].text).toBe('Do not submit raw AI model output as your PR description.');
   });
 
+  it('recognises disclosure requests that never say "disclose"', () => {
+    for (const [file, text] of [
+      // kubernetes/kubernetes
+      ['.github/PULL_REQUEST_TEMPLATE.md', '#### AI usage\n\nMention "YES" or "NO". If yes, briefly describe how AI was used.\n'],
+      // axios/axios
+      ['.github/PULL_REQUEST_TEMPLATE.md', 'If AI assisted with the changes or this pull request description, apply the existing ai-assisted repository label.\n'],
+      // paperclipai/paperclip
+      ['.github/PULL_REQUEST_TEMPLATE.md', 'Specify which AI model was used to produce or assist with this change.\n'],
+      // Significant-Gravitas/AutoGPT
+      ['.github/PULL_REQUEST_TEMPLATE.md', '### Agents used\n\nList each agent platform with its model name/version (e.g. Claude Code with Claude Opus 4.1).\n'],
+    ]) {
+      expect(analysePolicies([src(file, text)]).ai.stance, text).toBe('disclosure');
+    }
+  });
+
+  it('recognises limits phrased without prohibition words', () => {
+    for (const [file, text] of [
+      // nodejs/node
+      ['CONTRIBUTING.md', 'Pull requests containing AI-generated code the contributor has not personally understood, tested, and verified will likely be closed without review.'],
+      // pingdotgg/t3code
+      ['CONTRIBUTING.md', 'We close PRs when the author says that a Gemini model or Muse Wonder wrote any of the code.'],
+      // microsoft/PowerToys
+      ['.github/pull_request_template.md', 'AI tools and agents: Do NOT write the Summary, Detailed Description, or Validation Steps sections.'],
+      // langgenius/dify
+      ['CONTRIBUTING.md', 'AI tools are welcome, but you are responsible for understanding and verifying every change you submit.'],
+      // n8n-io/n8n: "explain what it does" is not a disclosure request.
+      ['CONTRIBUTING.md', 'You must understand every line you submit and be able to explain what it does and how it fits the rest of the system, without the AI.'],
+      // microsoft/terminal
+      ['CONTRIBUTING.md', 'If you use AI when contributing or interacting in this repository, please read and follow our AI Usage Policy.'],
+      // odysseus-dev/odysseus: an attestation checkbox, not a statement of use
+      ['.github/pull_request_template.md', '- [ ] I am not an LLM agent submitting a bulk PR.'],
+      // flutter/flutter
+      ['.github/PULL_REQUEST_TEMPLATE.md', '- [ ] I read the AI contribution guidelines and understand my responsibilities, or I am not using AI tools.'],
+      // zed-industries/zed: labelling only applies if you choose to share chat output
+      ['CONTRIBUTING.md', "If you think it's helpful to share context from a chat with an LLM, put it in a quote block and disclose it as AI-generated."],
+      // rustdesk/rustdesk: naming the models that reviewed the diff is not disclosure
+      ['.github/pull_request_template.md', '## AI cross-review\n\nReviewers can be wrong, so do not apply AI findings blindly.\n\nUnder "Models used", name each model\'s exact version and reasoning effort.\n'],
+    ]) {
+      expect(analysePolicies([src(file, text)]).ai.stance, text).toBe('restricted');
+    }
+  });
+
+  it('does not read "must say what you want to do" under an AI heading as disclosure', () => {
+    // farion1231/cc-switch
+    const r = analysePolicies([
+      src('CONTRIBUTING.md', '## AI-assisted contributions\n\nThe Human Note section must say, in your own words, what you want to do. It must not be AI-generated.\n'),
+    ]);
+    expect(r.ai.stance).toBe('restricted');
+    expect(r.ai.disclosure).toBe(false);
+  });
+
   it('treats AI checkboxes in a PR template as a disclosure requirement', () => {
     const r = analysePolicies([
       src('.github/PULL_REQUEST_TEMPLATE.md', '- [ ] I did not use AI to develop this pull request.\n- [ ] I used AI to develop this pull request.\n'),
@@ -170,6 +221,10 @@ describe('analysePolicies', () => {
       '- llm/backend/mlx: support the llama architecture',
       // huggingface/transformers
       'For causal language models, inherit from the causal LM tester where possible.',
+      // NousResearch/hermes-agent
+      "Include helper scripts for complex logic — don't expect the LLM to write parsers inline every time.",
+      // infiniflow/ragflow
+      '- Not verified: what you did not run and why (needs a real LLM or GPU).',
       // langgenius/dify
       'We have grand ambitions to design the most intuitive workflow for building and managing LLM applications.',
     ]) {
