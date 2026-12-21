@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ContribLens",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Is contributing to this GitHub repo worth your time? Acceptance rates, reply times, AI/contribution rules and untaken issues.",
   "homepage_url": "https://github.com/Chetansahney/contriblens",
   "minimum_chrome_version": "110",
