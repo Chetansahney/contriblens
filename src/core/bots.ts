@@ -46,6 +46,11 @@ const KNOWN_BOTS = new Set(
     'read-the-docs-community',
     'readthedocs',
     'cla-assistant',
+    // rust-lang: plain user accounts that post automatic comments
+    'rustbot',
+    'rust-log-analyzer',
+    'rust-timer',
+    'bors',
   ].map((s) => s.toLowerCase()),
 );
 

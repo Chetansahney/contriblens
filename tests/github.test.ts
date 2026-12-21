@@ -3,7 +3,7 @@ import { isBotLogin } from '../src/core/bots';
 import { classifyIssue, friendlyIssueQuery, normaliseGraphQLPR, normaliseRestPR, pickFriendlyLabels } from '../src/core/github';
 
 describe('isBotLogin', () => {
-  it.each(['dependabot[bot]', 'pytorchmergebot', 'pytorchbot', 'pytorch-bot', 'k8s-ci-robot', 'codecov-commenter', 'scikit-learn-bot'])(
+  it.each(['dependabot[bot]', 'pytorchmergebot', 'pytorchbot', 'pytorch-bot', 'k8s-ci-robot', 'codecov-commenter', 'scikit-learn-bot', 'rustbot', 'rust-log-analyzer'])(
     '%s is a bot',
     (l) => expect(isBotLogin(l)).toBe(true),
   );
