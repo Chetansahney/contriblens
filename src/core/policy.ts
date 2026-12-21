@@ -12,8 +12,16 @@ const AI_WORD = /\bAI\b/; // case-sensitive: avoid matching "ai" inside words
 
 const PROHIBIT =
   /\b(not (?:be )?(?:accept|allow|permit|welcome)|no longer accept|prohibit|forbid|banned?\b|must not|may not|cannot be used|do not (?:use|submit|open|send)|don't (?:use|submit|open|send)|will be (?:closed|rejected|banned)|reject(?:ed)?\b|not permitted|strictly)/i;
+/** A blanket refusal of AI contributions, as opposed to a limit on one kind of AI use. */
+const BAN =
+  /\b(forbids?|forbidden|prohibits?|prohibited|disallows?|bans?|banned|(?:do|does|will) not accept|no longer accept(?:s|ing)?|not (?:be )?accepted)\b/i;
+const BAN_OBJECT = /\b(contributions?|code|pull requests?|PRs|patches|submissions|any)\b/i;
+/** Wording that narrows a refusal to some AI use, which makes it a limit rather than a ban. */
+const NARROWED =
+  /\b(fully autonomous|autonomous|one[- ]shot|at scale|bulk|mass|unreviewed|without (?:\w+ )?(?:review|understanding|oversight)|(?:don't|do not|cannot|can't) (?:understand|explain)|good first issues?|review comments?|descriptions?|comments|low[- ]quality|appear to)\b/i;
+const NOT_BANNED = /\bnot (?:banned|prohibited|forbidden|disallowed)\b/i;
 const DISCLOSE =
-  /\b(disclos|declare|must (?:state|mention|indicate|note|say|clearly)|should (?:state|mention|indicate|note|clearly)|let (?:us|reviewers|maintainers) know|tell us|acknowledg|indicate (?:whether|if|that|which)|mention (?:that|if|whether|which)|clearly (?:state|mark|label)|be transparent|prefac|labell?ed as|marked as|(?:section|header|heading) (?:that )?(?:labels|marks|states))/i;
+  /\b((?:un)?disclos|declare|must (?:state|mention|indicate|note|say|clearly)|should (?:state|mention|indicate|note|clearly)|let (?:us|reviewers|maintainers) know|tell us|acknowledg|indicate (?:whether|if|that|which)|mention (?:that|if|whether|which)|clearly (?:state|mark|label)|be transparent|prefac|labell?ed as (?:AI|LLM|machine|generated|assisted)|marked as|(?:section|header|heading) (?:that )?(?:labels|marks|states))/i;
 
 const CLA = /\b(contributor license agreement|developer certificate of origin|signed-off-by|sign[- ]off|git commit -s|easycla)\b|\b(CLA|DCO)\b/i;
 const ISSUE_FIRST =
@@ -137,7 +145,8 @@ interface Ranked {
 }
 
 export function analysePolicies(sources: PolicySource[], agentFiles: PolicyReport['agentFiles'] = []): PolicyReport {
-  const prohibit: Ranked[] = [];
+  const ban: Ranked[] = [];
+  const limit: Ranked[] = [];
   const disclose: Ranked[] = [];
   const mention: Ranked[] = [];
   const cla: PolicyQuote[] = [];
@@ -160,14 +169,23 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
         // Policy files outrank passing remarks; explicit AI words outrank heading context.
         const score = (wholeFileIsAi ? 4 : 0) + (template ? 2 : 0) + (aiHere ? 1 : 0);
         const r = { q: quote(src, seg), score };
-        if (PROHIBIT.test(plain)) {
-          prohibit.push(r);
+        // A sentence that asks for disclosure is a disclosure rule, even when it also
+        // threatens to close PRs ("PRs will be rejected if there is undisclosed AI usage").
+        // An "I used AI" / "I did not use AI" checkbox in a PR template is one too.
+        if (DISCLOSE.test(plain) || (template && aiHere && CHECKBOX.test(seg.text))) {
+          disclose.push(r);
           seen.add(key);
           continue;
         }
-        // An "I used AI" / "I did not use AI" checkbox in a PR template is a disclosure requirement.
-        if (DISCLOSE.test(plain) || (template && aiHere && CHECKBOX.test(seg.text))) {
-          disclose.push(r);
+        // Only a refusal that names AI and isn't narrowed to some use of it is a ban.
+        const notBanned = NOT_BANNED.test(plain);
+        if (aiHere && !notBanned && BAN.test(plain) && BAN_OBJECT.test(plain) && !NARROWED.test(plain)) {
+          ban.push(r);
+          seen.add(key);
+          continue;
+        }
+        if (notBanned || PROHIBIT.test(plain)) {
+          limit.push(r);
           seen.add(key);
           continue;
         }
@@ -188,17 +206,19 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
     }
   }
 
-  const stance: AiStance = prohibit.length
+  const stance: AiStance = ban.length
     ? 'prohibited'
     : disclose.length
       ? 'disclosure'
-      : mention.length
-        ? 'mentioned'
-        : 'none';
+      : limit.length
+        ? 'restricted'
+        : mention.length
+          ? 'mentioned'
+          : 'none';
   const top = (xs: Ranked[], n: number) =>
     [...xs].sort((a, b) => b.score - a.score).slice(0, n).map((r) => r.q);
   // Passing mentions only matter when the repo states no actual rule.
-  const quotes = stance === 'mentioned' ? top(mention, 3) : [...top(prohibit, 3), ...top(disclose, 3)].slice(0, 5);
+  const quotes = stance === 'mentioned' ? top(mention, 3) : [...top(ban, 3), ...top(disclose, 3), ...top(limit, 3)].slice(0, 5);
   return {
     ai: { stance, disclosure: disclose.length > 0, quotes },
     cla,

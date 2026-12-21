@@ -40,17 +40,52 @@ describe('cleanQuote', () => {
 });
 
 describe('analysePolicies', () => {
-  it('finds prohibitions and disclosure rules with line links', () => {
+  it('finds disclosure rules and limits with line links', () => {
     const r = analysePolicies([
       src(
         'AI_POLICY.md',
         'We support AI tools.\n\nAI-generated content must be clearly disclosed (e.g. in the PR template).\n\nWe do not accept contributions created by fully autonomous agents.\n',
       ),
     ]);
-    expect(r.ai.stance).toBe('prohibited');
+    // Refusing only fully autonomous agents is a limit, not a ban; disclosure outranks it.
+    expect(r.ai.stance).toBe('disclosure');
     expect(r.ai.disclosure).toBe(true);
     const prohib = r.ai.quotes.find((q) => /autonomous/.test(q.text))!;
     expect(prohib.url).toBe('https://github.com/o/r/blob/main/AI_POLICY.md#L5');
+  });
+
+  it('reads a blanket refusal of AI contributions as a ban', () => {
+    // yt-dlp, localsend
+    for (const text of [
+      'This project strictly forbids the usage of LLMs, agents, or any other AI tools for any kind of contribution.',
+      'LocalSend disallows AI generated contributions unless:\n\n- they are bug fixes or\n- very small',
+    ]) {
+      expect(analysePolicies([src('CONTRIBUTING.md', text)]).ai.stance).toBe('prohibited');
+    }
+  });
+
+  it('reads a refusal narrowed to some AI use as a limit, not a ban', () => {
+    // immich, neovim
+    for (const text of [
+      'Using LLMs to fix issues labelled as "good first issue" is forbidden, and those PRs will be closed automatically.',
+      'Do not send AI "one-shot" PRs.',
+    ]) {
+      expect(analysePolicies([src('CONTRIBUTING.md', text)]).ai.stance).toBe('restricted');
+    }
+  });
+
+  it('does not read "not banned" as a ban', () => {
+    // rust-lang/rust
+    const r = analysePolicies([
+      src('.github/pull_request_template.md', 'LLM contributions are not banned, but are held to a higher standard of review and correctness.\n'),
+    ]);
+    expect(r.ai.stance).toBe('restricted');
+  });
+
+  it('reads a threat to close undisclosed AI work as a disclosure rule', () => {
+    // denoland/deno
+    const r = analysePolicies([src('.github/CONTRIBUTING.md', 'There is no penalty for using AI tools, but PRs will be rejected if there is suspicion of undisclosed AI usage.\n')]);
+    expect(r.ai.stance).toBe('disclosure');
   });
 
   it('treats AI checkboxes in a PR template as a disclosure requirement', () => {
