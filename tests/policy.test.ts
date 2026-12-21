@@ -162,6 +162,21 @@ describe('analysePolicies', () => {
     expect(r.ai.stance).toBe('none');
   });
 
+  it('does not count product descriptions, code paths or the text cursor as AI rules', () => {
+    for (const text of [
+      // nvm-sh/nvm
+      'For example, if you moved the cursor to the end of a line, explain if you used the mouse.',
+      // ollama/ollama
+      '- llm/backend/mlx: support the llama architecture',
+      // huggingface/transformers
+      'For causal language models, inherit from the causal LM tester where possible.',
+      // langgenius/dify
+      'We have grand ambitions to design the most intuitive workflow for building and managing LLM applications.',
+    ]) {
+      expect(analysePolicies([src('CONTRIBUTING.md', text)]).ai.stance, text).toBe('none');
+    }
+  });
+
   it('finds CLA and issue-first norms', () => {
     const r = analysePolicies([
       src(

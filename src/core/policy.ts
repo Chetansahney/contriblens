@@ -7,8 +7,12 @@ interface Segment {
 }
 
 const AI_TERMS =
-  /\b(LLMs?|large language models?|language models?|ChatGPT|GPT-?\d|Copilot|Claude|Gemini|Cursor|generative|machine[- ]generated|AI[- ](?:assisted|generated|tools?|agents?|assistance|usage|use|written)|coding (?:agents?|assistants?)|code assistants?|autonomous agents?)\b/i;
-const AI_WORD = /\bAI\b/; // case-sensitive: avoid matching "ai" inside words
+  /\b(large language models?|generative models?|machine[- ]generated|AI[- ](?:assisted|generated|tools?|agents?|assistance|usage|use|written)|coding (?:agents?|assistants?)|code assistants?|autonomous agents?)\b/i;
+// Case-sensitive, so "ai" inside words, the text "cursor" and paths such as llm/backend don't count.
+const AI_WORD = /\bAI\b/;
+const AI_NAMES = /\b(LLMs?|ChatGPT|GPT-?\d|Copilot|Claude|Gemini|Cursor)\b(?!\/)/;
+/** A passing mention of AI only matters when it is about contributing, not about the product. */
+const CONTRIBUTING = /\b(contribut\w*|pull requests?|PRs?|patch(?:es)?|commits?|submit\w*|review\w*|issues?)\b/i;
 
 const PROHIBIT =
   /\b(not (?:be )?(?:accept|allow|permit|welcome)|no longer accept|prohibit|forbid|banned?\b|must not|may not|cannot be used|do not (?:use|submit|open|send)|don't (?:use|submit|open|send)|will be (?:closed|rejected|banned)|reject(?:ed)?\b|not permitted|strictly)/i;
@@ -140,7 +144,7 @@ function quote(src: PolicySource, s: Segment): PolicyQuote {
 
 const isAiFile = (path: string) => /ai[_-]?(usage[_-]?)?policy/i.test(path);
 const isTemplate = (path: string) => /pull_request_template/i.test(path);
-const mentionsAi = (s: string) => AI_WORD.test(s) || AI_TERMS.test(s);
+const mentionsAi = (s: string) => AI_WORD.test(s) || AI_NAMES.test(s) || AI_TERMS.test(s);
 const CHECKBOX = /^\s*(?:[-*+]\s+)?\[[ xX]\]/;
 /** A table-of-contents entry such as "- [AI-Assisted Development](#ai-assisted-development)". */
 const TOC_ENTRY = /^\s*(?:[-*+]|\d+[.)])?\s*\[[^\]]+\]\(#[^)]*\)\s*$/;
@@ -209,7 +213,7 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
           seen.add(key);
           continue;
         }
-        if (aiHere) {
+        if (aiHere && CONTRIBUTING.test(plain)) {
           mention.push(r);
           seen.add(key);
           continue;
