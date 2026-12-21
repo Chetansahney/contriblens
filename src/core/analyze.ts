@@ -165,7 +165,8 @@ export function analyse(input: AnalyseInput): Report {
     tone = bad ? 'bad' : good ? 'good' : 'mixed';
     label = bad ? 'Hard for outsiders to land PRs' : good ? 'Welcoming to outside contributors' : 'Possible, with patience';
   }
-  if (input.policies.ai.stance === 'prohibited') reasons.push('Restricts some AI-assisted contributions — read the policy below.');
+  if (input.policies.ai.stance === 'prohibited') reasons.push('Does not accept AI-generated contributions — read the policy below.');
+  if (input.policies.ai.stance === 'restricted') reasons.push('Limits how AI tools may be used — read the policy below.');
   if (input.policies.ai.disclosure) reasons.push('Requires disclosing AI assistance.');
 
   if (!full) warnings.push('Add a GitHub token in the options to see response times, active maintainers and claimed issues.');

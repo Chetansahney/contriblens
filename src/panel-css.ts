@@ -97,6 +97,7 @@ a:hover { color: var(--accent); }
 .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--neutral); }
 .chip.bad::before { background: var(--bad); }
 .chip.mixed::before { background: var(--mixed); }
+.chip.good::before { background: var(--good); }
 .quote { display: flex; flex-direction: column; gap: 4px; padding-left: 12px; border-left: 2px solid var(--border); }
 .quote p { margin: 0; font-size: 12.5px; color: var(--fg-2); line-height: 1.55; }
 .src { font: 11px ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; color: var(--muted) !important; }

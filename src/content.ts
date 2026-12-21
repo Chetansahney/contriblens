@@ -303,8 +303,10 @@ class Panel {
   policySection(r: Report): HTMLElement {
     const p = r.policies;
     const chip: Record<string, [string, string]> = {
-      prohibited: ['AI use restricted', 'bad'],
+      prohibited: ['AI contributions not accepted', 'bad'],
       disclosure: ['AI disclosure required', 'mixed'],
+      restricted: ['AI use allowed, with limits', 'mixed'],
+      welcome: ['AI-assisted work welcome', 'good'],
       mentioned: ['AI mentioned, no clear rule', 'neutral'],
       none: ['No AI policy found', 'neutral'],
     };

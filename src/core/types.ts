@@ -48,7 +48,13 @@ export interface PolicyQuote {
   line: number;
 }
 
-export type AiStance = 'prohibited' | 'disclosure' | 'mentioned' | 'none';
+/**
+ * prohibited: AI contributions are banned outright (perhaps with narrow exceptions).
+ * disclosure: AI use is allowed but must be disclosed.
+ * restricted: AI use is allowed within stated limits (no one-shot PRs, must understand the code…).
+ * welcome: AI use is explicitly welcome, with no limits or disclosure required.
+ */
+export type AiStance = 'prohibited' | 'disclosure' | 'restricted' | 'welcome' | 'mentioned' | 'none';
 
 export interface PolicyReport {
   /** stance is the strictest rule found; disclosure is set whenever a disclosure rule exists too. */
