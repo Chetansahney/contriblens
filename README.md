@@ -5,7 +5,7 @@
 - **Outside PRs accepted:** the share of recently closed PRs from non-members that landed, with a 95% confidence range.
 - **First human reply:** the median time until someone other than the author comments or reviews. Bots are ignored.
 - **Time to merge**, **active maintainers** (last 90 days), and outside PRs that have **waited over a week with no reply**.
-- **Contribution rules:** AI-use policy (restricted, disclosure required, mentioned or none), CLA/sign-off and "discuss first" norms. Each one is quoted with a link to the exact line in `CONTRIBUTING.md`, the PR template or `AI_POLICY.md`.
+- **Contribution rules:** AI-use policy (not accepted, disclosure required, allowed with limits, welcome, mentioned or none), CLA/sign-off and "discuss first" norms. Each one is quoted with a link to the exact line in `CONTRIBUTING.md`, the PR template or `AI_POLICY.md`.
 - **Newcomer issues:** open, unassigned issues with the repo's own beginner labels, with those that already have an open PR or a recent "I'd like to work on this" claim filtered out.
 - An overall **verdict** with the reasons behind it.
 
