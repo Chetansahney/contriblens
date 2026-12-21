@@ -59,6 +59,10 @@ describe('firstResponseHours', () => {
     const created = daysAgo(10);
     const p = pr({
       createdAt: created,
+      state: 'OPEN',
+      closedAt: null,
+      mergedAt: null,
+      mergedBy: null,
       interactions: [
         reply('codecov', hoursAfter(created, 0.01), { isBot: true }),
         reply('user-self', hoursAfter(created, 1), { assoc: 'CONTRIBUTOR' }),
@@ -67,6 +71,26 @@ describe('firstResponseHours', () => {
       author: { login: 'user-self', isBot: false },
     });
     expect(firstResponseHours(p)).toBeCloseTo(30);
+  });
+  it('counts a merge with no comment as a response', () => {
+    const created = daysAgo(10);
+    const p = pr({ createdAt: created, state: 'MERGED', mergedAt: hoursAfter(created, 5), interactions: [] });
+    expect(firstResponseHours(p)).toBeCloseTo(5);
+  });
+  it('uses whichever comes first, comment or merge', () => {
+    const created = daysAgo(10);
+    const p = pr({
+      createdAt: created,
+      state: 'MERGED',
+      mergedAt: hoursAfter(created, 48),
+      interactions: [reply('maint', hoursAfter(created, 3))],
+    });
+    expect(firstResponseHours(p)).toBeCloseTo(3);
+  });
+  it('does not count a silent close as a response', () => {
+    const created = daysAgo(10);
+    const p = pr({ createdAt: created, state: 'CLOSED', closedAt: hoursAfter(created, 2), mergedAt: null, mergedBy: null, interactions: [] });
+    expect(firstResponseHours(p)).toBeNull();
   });
   it('is null without timelines (no token)', () => {
     expect(firstResponseHours(pr({ interactions: null }))).toBeNull();

@@ -38,12 +38,18 @@ export function wilson(k: number, n: number): [number, number] | null {
   return [Math.max(0, c - h), Math.min(1, c + h)];
 }
 
-/** Hours from PR creation to the first comment/review by a human who isn't the author. */
+/**
+ * Hours from PR creation to the first human response: a comment or review by someone
+ * other than the author, or the PR being merged (landing it is an answer too).
+ */
 export function firstResponseHours(p: PR): number | null {
   if (!p.interactions || !p.author) return null;
   const r = p.interactions.find((i) => !i.isBot && i.login.toLowerCase() !== p.author!.login.toLowerCase());
-  if (!r) return null;
-  return Math.max(0, (Date.parse(r.at) - Date.parse(p.createdAt)) / HOUR);
+  let at = r ? Date.parse(r.at) : Infinity;
+  const landed = isAccepted(p) ? (p.mergedAt ?? p.closedAt) : null;
+  if (landed) at = Math.min(at, Date.parse(landed));
+  if (!Number.isFinite(at)) return null;
+  return Math.max(0, (at - Date.parse(p.createdAt)) / HOUR);
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
