@@ -43,7 +43,7 @@ const ABOUT_USE = /\b(tools?|models?|assistan\w*|agents?|helped|used)\b/i;
 const USE_STATEMENT = /\b(?:I|we)\b[^.]{0,20}\b(?:used|did not use|didn't use|have not used|haven't used)\b|\b(?:was|were) used\b/i;
 /** Limits that don't use the classic prohibition words. */
 const LIMIT =
-  /\b((?:will|may|might|can|could|would)\s+(?:\w+\s+)?be (?:closed|ignored|rejected|blocked|removed|locked)|we (?:close|reject|ignore|block)|(?:has|have) not (?:\w+ )?(?:understood|reviewed|tested|verified)|extra scrutiny|higher standard|should only|only (?:be )?(?:included|accepted|allowed)|(?:read|follow)\b[^.]{0,40}\b(?:polic(?:y|ies)|guidelines?)|apply whether)\b/i;
+  /\b((?:will|may|might|can|could|would)\s+(?:\w+\s+)?be (?:closed|ignored|rejected|blocked|removed|locked)|we (?:close|reject|ignore|block)|(?:has|have) not (?:\w+ )?(?:understood|reviewed|tested|verified)|extra scrutiny|higher standard|should only|only (?:be )?(?:included|accepted|allowed)|(?:read(?: and follow)?|follow) (?:our|the|these)\b[^.]{0,40}\b(?:polic(?:y|ies)|guidelines?)|apply whether)\b/i;
 
 /** "There is no need to disclose it", "No AI label or disclosure is required". */
 const NO_DISCLOSE =
@@ -80,7 +80,7 @@ const ABBREV = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|approx|incl|resp|Dr|Mr|Ms|Mrs|
  */
 export function splitSentences(para: string): { text: string; offset: number }[] {
   const out: { text: string; offset: number }[] = [];
-  const re = /[.!?]+["')\]*_]*\s+(?=[A-Z0-9"'(\[*_`<]|$)/g;
+  const re = /[.!?]+["')\]*_]*\s+(?=[A-Z0-9"'(\[*_`<>]|$)/g;
   let start = 0;
   let m: RegExpExecArray | null;
   const push = (end: number) => {
@@ -229,7 +229,10 @@ export function analysePolicies(sources: PolicySource[], agentFiles: PolicyRepor
           continue;
         }
         // Any other AI checkbox is an attestation ("I am not an LLM agent submitting a bulk PR").
-        if (notBanned || checkbox || (OPTIONAL_STEP.test(plain) && DISCLOSE.test(plain)) || PROHIBIT.test(plain) || LIMIT.test(plain) || (MODAL.test(plain) && (aiContext || ABOUT_WORK.test(plain)))) {
+        const clearLimit = notBanned || checkbox || (OPTIONAL_STEP.test(plain) && DISCLOSE.test(plain)) || PROHIBIT.test(plain) || LIMIT.test(plain);
+        if (clearLimit || (MODAL.test(plain) && (aiContext || ABOUT_WORK.test(plain)))) {
+          // Quote clear limits before sentences that only say "do not" or "must".
+          if (clearLimit) r.score += 1;
           limit.push(r);
           seen.add(key);
           continue;

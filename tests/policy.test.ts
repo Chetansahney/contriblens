@@ -125,6 +125,15 @@ describe('analysePolicies', () => {
     expect(r.cla).toHaveLength(1);
   });
 
+  it('splits a CLA sentence from an AI question in the same blockquote', () => {
+    // debpalash/VoiceStudio
+    const r = analysePolicies([
+      src('CONTRIBUTING.md', '> Every other human commit author must also sign the CLA before the check passes.\n>\n> Using an AI coding agent?\n'),
+    ]);
+    expect(r.ai.stance).toBe('none');
+    expect(r.cla).toHaveLength(1);
+  });
+
   it('quotes sentences that name AI before ones that only sit under an AI heading', () => {
     // n8n-io/n8n
     const r = analysePolicies([
@@ -135,6 +144,18 @@ describe('analysePolicies', () => {
     ]);
     expect(r.ai.stance).toBe('restricted');
     expect(r.ai.quotes[0].text).toBe('Do not submit raw AI model output as your PR description.');
+  });
+
+  it('quotes clear limits before sentences that only say "do not"', () => {
+    // farion1231/cc-switch
+    const r = analysePolicies([
+      src(
+        'CONTRIBUTING.md',
+        'AI tools lower the cost of writing code — they do not lower the cost of reviewing it.\n\nPRs that appear to be unreviewed AI output may be closed at the maintainer\'s discretion.\n',
+      ),
+    ]);
+    expect(r.ai.stance).toBe('restricted');
+    expect(r.ai.quotes[0].text).toMatch(/^PRs that appear/);
   });
 
   it('recognises disclosure requests that never say "disclose"', () => {
