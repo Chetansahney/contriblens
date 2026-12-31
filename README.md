@@ -1,5 +1,7 @@
 # ContribLens
 
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/contriblens/dgihipiigmbofejjnkjljcejpcneadnm)**
+
 **Is contributing to this GitHub repo worth your time?** ContribLens adds a panel to every GitHub repository page that answers that question from the repo's real history:
 
 - **Outside PRs accepted:** the share of recently closed PRs from non-members that landed, with a 95% confidence range.
@@ -23,7 +25,11 @@ The settings page opens after install and walks you through creating a token:
 |---|---|
 | <img src="docs/settings-light.png" width="400" alt="Settings page in light mode"> | <img src="docs/settings-dark.png" width="400" alt="Settings page in dark mode"> |
 
-## Install (unpacked)
+## Install
+
+Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/contriblens/dgihipiigmbofejjnkjljcejpcneadnm). The settings page opens after install, where you can optionally add a GitHub token.
+
+### From source
 
 ```powershell
 npm install

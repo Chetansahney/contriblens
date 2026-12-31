@@ -114,6 +114,6 @@ The full dataset, the hand-coded AI rules with links to each source line, and th
 
 ## Check any repo yourself
 
-I built this survey on top of **[ContribLens](https://github.com/Chetansahney/contriblens)**, a free, open-source Chrome extension I made. It shows these numbers for whatever GitHub repository you're looking at: acceptance rate for outsiders, reply times, the project's AI and contribution rules quoted from source, and which newcomer issues are actually still free. It needs no account or backend. It works without a token, and with a read-only GitHub token it shows everything above.
+I built this survey on top of **[ContribLens](https://github.com/Chetansahney/contriblens)**, a free, open-source Chrome extension I made ([install it from the Chrome Web Store](https://chromewebstore.google.com/detail/contriblens/dgihipiigmbofejjnkjljcejpcneadnm)). It shows these numbers for whatever GitHub repository you're looking at: acceptance rate for outsiders, reply times, the project's AI and contribution rules quoted from source, and which newcomer issues are actually still free. It needs no account or backend. It works without a token, and with a read-only GitHub token it shows everything above.
 
 If you maintain one of these projects and think a number is wrong, open an issue. I'd rather fix it than be wrong.
