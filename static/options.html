@@ -104,6 +104,16 @@
   details ol, details ul { margin: 0; padding-left: 18px; }
   details li { margin: 4px 0; }
 
+  /* Rate and feedback */
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-size: 13px; font-weight: 500;
+  }
+  .btn:hover { background: var(--hair); text-decoration: none; }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+  .btn[hidden] { display: none; }
+
   footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
   footer a { color: var(--muted); }
 
@@ -203,6 +213,13 @@
       Your token is stored only in this browser (<code>chrome.storage.local</code>) and is sent only to <code>api.github.com</code>. ContribLens has no server and collects no data.
     </div>
   </details>
+
+  <h2>Enjoying ContribLens?</h2>
+  <p class="desc">Ratings help other contributors find it. Found a wrong number or missing something? Send feedback on GitHub.</p>
+  <div class="links">
+    <a id="rate" class="btn" href="https://chromewebstore.google.com/detail/contriblens/dgihipiigmbofejjnkjljcejpcneadnm/reviews" target="_blank" rel="noopener">Rate us on the Web Store</a>
+    <a id="feedback" class="btn" href="https://github.com/Chetansahney/contriblens/issues/new" target="_blank" rel="noopener">Send feedback</a>
+  </div>
 
   <footer>
     <span>ContribLens</span>

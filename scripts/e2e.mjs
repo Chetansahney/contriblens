@@ -58,6 +58,8 @@ try {
   check('options page works', /basic mode/i.test(await optionsPage.locator('#status').innerText()));
   await optionsPage.evaluate(() => document.fonts.ready);
   check('options page uses Inter', await optionsPage.evaluate(() => document.fonts.check('14px "Inter"')));
+  check('options page links to store reviews', /chromewebstore\.google\.com\/detail\/contriblens\/[a-p]{32}\/reviews$/.test(await optionsPage.locator('#rate').getAttribute('href')) && (await optionsPage.locator('#rate').isVisible()));
+  check('feedback link includes the version', /issues\/new\?.*ContribLens\+v\d/.test(await optionsPage.locator('#feedback').getAttribute('href')));
   const inputBox = await optionsPage.locator('#token').boundingBox();
   const cardBox = await optionsPage.locator('.card').first().boundingBox();
   check('token input stays inside its card', inputBox.x + inputBox.width <= cardBox.x + cardBox.width);

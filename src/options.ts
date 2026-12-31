@@ -7,7 +7,14 @@ const status = $('status');
 const statusText = $('status-text');
 const meter = $('meter');
 
-$('version').textContent = `v${chrome.runtime.getManifest().version}`;
+const version = chrome.runtime.getManifest().version;
+$('version').textContent = `v${version}`;
+
+// Pre-fill the version so feedback says which build it is about.
+const feedback = $<HTMLAnchorElement>('feedback');
+feedback.href += `?${new URLSearchParams({ title: 'Feedback: ', body: `\n\n---\nContribLens v${version}` })}`;
+// Edge has its own store, so don't send its users to Chrome's.
+$('rate').hidden = navigator.userAgent.includes('Edg/');
 
 function say(text: string, state: 'ok' | 'err' | 'idle' = 'idle') {
   statusText.textContent = text;
