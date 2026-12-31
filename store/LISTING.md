@@ -47,6 +47,7 @@ Open source: https://github.com/Chetansahney/contriblens
 | Store icon (128×128) | `dist/icons/icon128.png` |
 | Screenshots (1280×800) | `store/screenshot-1.png`, `store/screenshot-2.png`, `store/screenshot-3.png` |
 | Small promo tile (440×280) | `store/promo-small.png` |
+| Edge Add-ons logo (300×300) | `store/edge-logo-300.png` |
 
 Regenerate the screenshots with `npm run store-assets`, after `npm run live -- --json numpy/numpy > .tmp/full-report.json`.
 
